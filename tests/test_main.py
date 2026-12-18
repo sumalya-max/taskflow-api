@@ -1,25 +1,17 @@
-from fastapi.testclient import TestClient
 
-from app.main import app
-
-client = TestClient(app)
-
-
-def test_root_endpoint():
+def test_root_endpoint(client):
     response = client.get("/")
-
     assert response.status_code == 200
     assert response.json()["message"] == "Welcome to TaskFlow API"
 
 
-def test_health_endpoint():
+def test_health_endpoint(client):
     response = client.get("/health")
-
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
 
-def test_create_task():
+def test_create_task(client):
     response = client.post(
         "/tasks",
         json={
@@ -27,18 +19,13 @@ def test_create_task():
             "description": "Build a container",
         },
     )
-
     assert response.status_code == 201
     assert response.json()["title"] == "Learn Docker"
     assert response.json()["completed"] is False
 
 
-def test_list_tasks():
-    client.post(
-        "/tasks",
-        json={"title": "Test task"},
-    )
-
+def test_list_tasks(client):
+    client.post("/tasks", json={"title": "Test task"})
     response = client.get("/tasks")
 
     assert response.status_code == 200
@@ -48,19 +35,17 @@ def test_list_tasks():
     )
 
 
-def test_get_missing_task():
+def test_get_missing_task(client):
     response = client.get("/tasks/999999")
-
     assert response.status_code == 404
     assert response.json()["detail"] == "Task not found"
 
 
-def test_update_task():
+def test_update_task(client):
     create_response = client.post(
         "/tasks",
         json={"title": "Original title"},
     )
-
     task_id = create_response.json()["id"]
 
     response = client.patch(
@@ -72,12 +57,11 @@ def test_update_task():
     assert response.json()["completed"] is True
 
 
-def test_delete_task():
+def test_delete_task(client):
     create_response = client.post(
         "/tasks",
         json={"title": "Task to delete"},
     )
-
     task_id = create_response.json()["id"]
 
     response = client.delete(f"/tasks/{task_id}")
@@ -85,14 +69,9 @@ def test_delete_task():
     assert response.status_code == 204
 
     get_response = client.get(f"/tasks/{task_id}")
-
     assert get_response.status_code == 404
 
 
-def test_reject_empty_title():
-    response = client.post(
-        "/tasks",
-        json={"title": ""},
-    )
-
+def test_reject_empty_title(client):
+    response = client.post("/tasks", json={"title": ""})
     assert response.status_code == 422
